@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whisper Speed Test</title>
+<style>
+  :root{
+    --bg:#0e1116; --card:#171b22; --line:#262c36; --text:#e8ebf0; --mut:#98a2b3;
+    --acc:#ff6a1a; --acc-ink:#1a0c02; --ok:#3ecf8e; --warn:#f5b73b; --bad:#ff5d5d;
+  }
+  @media (prefers-color-scheme: light){
+    :root{ --bg:#f4f5f7; --card:#fff; --line:#dde1e7; --text:#14181f; --mut:#5b6573; --acc:#e4530a; --acc-ink:#fff; --ok:#13875a; --warn:#a86a00; --bad:#c62828; }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{max-width:720px;margin:0 auto;padding:16px}
+  h1{font-size:20px;margin:4px 0 2px}
+  .sub{color:var(--mut);margin:0 0 14px;font-size:13px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+  .card h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:0 0 10px;font-weight:600}
+  label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+  label:first-of-type{margin-top:0}
+  input[type=text],input[type=password],select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit;min-height:44px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .checks{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px}
+  .checks label{display:flex;align-items:center;gap:8px;margin:0;color:var(--text);font-size:14px;min-height:36px}
+  .checks input{width:20px;height:20px;accent-color:var(--acc)}
+  button{font:inherit;min-height:46px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);cursor:pointer}
+  button.primary{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:700}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .btns>*{flex:1 1 140px}
+  .hint{font-size:12.5px;color:var(--mut);margin-top:8px}
+  .warn{color:var(--warn)}
+  .pill{display:inline-block;padding:2px 9px;border-radius:99px;border:1px solid var(--line);font-size:12px;color:var(--mut)}
+  #srv{font-size:13px;color:var(--mut);margin-top:10px;white-space:pre-wrap;word-break:break-word}
+  .bar{height:10px;border-radius:99px;background:var(--bg);border:1px solid var(--line);overflow:hidden;margin:10px 0 6px}
+  .bar>i{display:block;height:100%;width:0;background:var(--acc);transition:width .4s}
+  #stat{font-size:14px}
+  .metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .m{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .m b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+  .m span{font-size:12px;color:var(--mut)}
+  .verdict{margin-top:10px;font-weight:600}
+  .ok{color:var(--ok)} .bad{color:var(--bad)}
+  textarea{width:100%;min-height:150px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit;resize:vertical}
+  table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+  th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left}
+  th{color:var(--mut);font-weight:600;font-size:12px}
+  .wrap{overflow-x:auto}
+  details summary{cursor:pointer;color:var(--mut);padding:6px 0}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>Whisper Speed Test</h1>
+  <p class="sub">Apne server pe check karo ki Whisper kitna tez chalta hai (CPU, int8).</p>
+
+  <section class="card">
+    <h2>Server</h2>
+    <label for="url">Server URL</label>
+    <input id="url" type="text" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="https://xxxx.go.altare.global">
+    <label for="key">API key (agar set ki hai)</label>
+    <input id="key" type="password" autocomplete="off" placeholder="WHISPER_API_KEY">
+    <div class="btns"><button id="check">Server check</button></div>
+    <div id="srv"></div>
+  </section>
+
+  <section class="card">
+    <h2>Settings</h2>
+    <div class="row">
+      <div>
+        <label for="model">Model</label>
+        <select id="model">
+          <option value="tiny">tiny</option>
+          <option value="base">base</option>
+          <option value="small">small</option>
+          <option value="medium">medium</option>
+          <option value="large-v3-turbo" selected>large-v3-turbo</option>
+          <option value="large-v3">large-v3</option>
+        </select>
+      </div>
+      <div>
+        <label for="lang">Language</label>
+        <select id="lang">
+          <option value="hinglish" selected>Hinglish (Roman)</option>
+          <option value="hi">Hindi (Devanagari)</option>
+          <option value="en">English</option>
+          <option value="auto">Auto</option>
+        </select>
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="beam">Beam size</label>
+        <select id="beam"><option value="1" selected>1 (tez)</option><option value="5">5 (accurate, dheema)</option></select>
+      </div>
+      <div></div>
+    </div>
+    <div class="checks">
+      <label><input type="checkbox" id="words" checked> Word timestamps</label>
+      <label><input type="checkbox" id="vad" checked> Silence skip (VAD)</label>
+    </div>
+    <div class="hint" id="modelHint"></div>
+  </section>
+
+  <section class="card">
+    <h2>Audio</h2>
+    <input id="file" type="file" accept="audio/*,video/*" class="hidden">
+    <div class="btns">
+      <button id="pick">Audio / video chuno</button>
+      <button id="rec">Record karo</button>
+    </div>
+    <div class="hint" id="fileInfo">Koi file nahi chuni. Pehle 30-60 second ka clip se test karo.</div>
+    <div class="btns"><button id="go" class="primary" disabled>Transcribe</button><button id="cancel" disabled>Cancel</button></div>
+    <div class="bar" aria-hidden="true"><i id="fill"></i></div>
+    <div id="stat">Ready.</div>
+  </section>
+
+  <section class="card hidden" id="resCard">
+    <h2>Result</h2>
+    <div class="metrics">
+      <div class="m"><b id="mSpeed">-</b><span>speed (x real-time)</span></div>
+      <div class="m"><b id="mTime">-</b><span>transcribe time</span></div>
+      <div class="m"><b id="mAudio">-</b><span>audio length</span></div>
+      <div class="m"><b id="mRam">-</b><span>peak RAM</span></div>
+    </div>
+    <div class="verdict" id="verdict"></div>
+    <div class="hint" id="loadNote"></div>
+    <label for="out">Text</label>
+    <textarea id="out" readonly></textarea>
+    <div class="btns"><button id="copyTxt">Text copy</button><button id="copyJson">JSON copy (words)</button></div>
+    <details><summary>Words (<span id="wCount">0</span>)</summary>
+      <div class="wrap"><table><thead><tr><th>#</th><th>word</th><th>start</th><th>end</th></tr></thead><tbody id="wBody"></tbody></table></div>
+    </details>
+  </section>
+
+  <section class="card hidden" id="histCard">
+    <h2>Runs (compare)</h2>
+    <div class="wrap"><table><thead><tr><th>model</th><th>audio</th><th>time</th><th>speed</th><th>RAM</th></tr></thead><tbody id="hBody"></tbody></table></div>
+    <div class="hint">Speed 1.0x se zyada = audio se tez. Jaise 0.2x matlab 5 minute ka audio ~25 minute mein.</div>
+  </section>
+</main>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var store = {
+    get: function(k){ try { return localStorage.getItem(k) || ''; } catch(e){ return ''; } },
+    set: function(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
+  };
+  var HINTS = {
+    "tiny":"Sabse tez (baseline), par Hindi mein galtiyan karta hai.",
+    "base":"Tez, Hindi/Hinglish mein average.",
+    "small":"Thoda behtar, CPU pe theek speed.",
+    "medium":"Accha accuracy, ~2 GB RAM, CPU pe dheema.",
+    "large-v3-turbo":"Large jaisa accurate, ~2 GB RAM. Pehle isse test karo.",
+    "large-v3":"Sabse accurate, ~3+ GB RAM. 4 GiB mein crash (OOM) ho sakta hai; sabse last mein test karo."
+  };
+
+  var urlEl=$('url'), keyEl=$('key'), fileEl=$('file');
+  urlEl.value = store.get('ws_url') || (location.protocol.indexOf('http')===0 ? location.origin : '');
+  keyEl.value = store.get('ws_key');
+
+  var blob=null, blobName='', job=null, timer=null, t0=0, runs=[], recorder=null, recChunks=[], recStream=null;
+
+  function base(){ return urlEl.value.trim().replace(/\/+$/,''); }
+  function hdrs(){ var h={}; var k=keyEl.value.trim(); if(k) h['x-api-key']=k; return h; }
+  function saveCfg(){ store.set('ws_url', urlEl.value.trim()); store.set('ws_key', keyEl.value.trim()); }
+  function fmtT(s){ if(s==null) return '-'; if(s<90) return s.toFixed(1)+'s'; return Math.floor(s/60)+'m '+Math.round(s%60)+'s'; }
+  function setStat(t,cls){ var e=$('stat'); e.textContent=t; e.className=cls||''; }
+  function netErr(e){ return 'Server se connect nahi hua (' + (e && e.message ? e.message : 'network') + '). URL check karo; ya server crash/restart hua (RAM kam padi?) - chhota model try karo.'; }
+
+  function hint(){ $('modelHint').textContent = HINTS[$('model').value] || ''; $('modelHint').className = 'hint' + ($('model').value==='large-v3' ? ' warn' : ''); }
+  $('model').addEventListener('change', hint); hint();
+
+  function refreshGo(){ $('go').disabled = !blob || !!job; $('cancel').disabled = !job; }
+
+  function setBlob(b,name){
+    blob=b; blobName=name;
+    $('fileInfo').textContent = name + ' - ' + (b.size/1048576).toFixed(2) + ' MB';
+    refreshGo();
+  }
+
+  $('pick').addEventListener('click', function(){ fileEl.click(); });
+  fileEl.addEventListener('change', function(){ if(fileEl.files[0]) setBlob(fileEl.files[0], fileEl.files[0].name); });
+
+  $('rec').addEventListener('click', function(){
+    if(recorder){ recorder.stop(); return; }
+    if(!navigator.mediaDevices || !window.MediaRecorder){ $('fileInfo').textContent='Is browser mein recording nahi chalti. File chuno.'; return; }
+    navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+      recStream=stream; recChunks=[]; recorder=new MediaRecorder(stream);
+      recorder.ondataavailable=function(e){ if(e.data.size) recChunks.push(e.data); };
+      recorder.onstop=function(){
+        recStream.getTracks().forEach(function(t){ t.stop(); });
+        var type=recorder.mimeType||'audio/webm'; recorder=null; $('rec').textContent='Record karo';
+        var ext = type.indexOf('mp4')>-1 ? 'm4a' : 'webm';
+        setBlob(new Blob(recChunks,{type:type}), 'recording.'+ext);
+      };
+      recorder.start(); $('rec').textContent='Stop (recording...)';
+    }).catch(function(e){ $('fileInfo').textContent='Mic allow nahi hua: '+e.message; });
+  });
+
+  $('check').addEventListener('click', function(){
+    saveCfg(); var out=$('srv'); out.textContent='Check ho raha hai...';
+    fetch(base()+'/health').then(function(r){ return r.json(); }).then(function(d){
+      var m=d.mem||{};
+      out.textContent = 'OK  |  loaded model: '+(d.model_loaded||'koi nahi')+'  |  threads: '+d.threads+
+        '\nRAM: '+(m.rss_mb!=null?m.rss_mb+' MB used':'?')+(m.limit_mb?' / '+m.limit_mb+' MB limit':'')+
+        '\nAPI key: '+(d.auth?'zaroori':'set nahi (server open hai!)')+'  |  max upload: '+d.max_upload_mb+' MB';
+    }).catch(function(e){ out.textContent = netErr(e); });
+  });
+
+  function stop(){ clearInterval(timer); timer=null; }
+
+  $('go').addEventListener('click', function(){
+    if(!blob) return; saveCfg();
+    var fd=new FormData();
+    fd.append('file', blob, blobName);
+    fd.append('model', $('model').value);
+    fd.append('language', $('lang').value);
+    fd.append('beam', $('beam').value);
+    fd.append('word_timestamps', $('words').checked ? 'true':'false');
+    fd.append('vad', $('vad').checked ? 'true':'false');
+    $('resCard').classList.add('hidden'); $('fill').style.width='0';
+    job={id:null, model:$('model').value, fails:0}; refreshGo();
+    setStat('Upload ho raha hai...'); t0=Date.now();
+    fetch(base()+'/transcribe',{method:'POST',headers:hdrs(),body:fd}).then(function(r){
+      return r.json().then(function(d){ if(!r.ok) throw new Error(d.detail||('HTTP '+r.status)); return d; });
+    }).then(function(d){
+      job.id=d.id; poll();
+    }).catch(function(e){ job=null; refreshGo(); setStat(e.message && e.message.indexOf('Failed')<0 ? e.message : netErr(e),'bad'); });
+  });
+
+  function poll(){
+    stop();
+    timer=setInterval(function(){
+      if(!job||!job.id) return;
+      fetch(base()+'/jobs/'+job.id,{headers:hdrs()}).then(function(r){
+        return r.json().then(function(d){ if(!r.ok) throw new Error(d.detail||('HTTP '+r.status)); return d; });
+      }).then(function(d){
+        job.fails=0;
+        var el=(Date.now()-t0)/1000, pct=Math.round((d.progress||0)*100);
+        $('fill').style.width = (d.status==='transcribing'||d.status==='done' ? pct : (d.status==='loading_model'?3:1))+'%';
+        if(d.status==='queued') setStat('Queue mein... ('+fmtT(el)+')');
+        else if(d.status==='loading_model') setStat('Model load/download ho raha hai (pehli baar kaafi time lagta hai)... '+fmtT(el));
+        else if(d.status==='transcribing') setStat('Transcribe ho raha hai: '+pct+'%  |  '+fmtT(el)+(d.audio_seconds?'  |  audio '+fmtT(d.audio_seconds):''));
+        else if(d.status==='done'){ stop(); finish(d); }
+        else if(d.status==='cancelled'){ stop(); job=null; refreshGo(); setStat('Cancel ho gaya.'); $('fill').style.width='0'; }
+        else if(d.status==='error'){ stop(); job=null; refreshGo(); setStat('Error: '+d.error,'bad'); }
+      }).catch(function(e){
+        job.fails++;
+        if(job.fails>=4){ stop(); job=null; refreshGo(); setStat(netErr(e),'bad'); }
+      });
+    }, 1000);
+  }
+
+  $('cancel').addEventListener('click', function(){
+    if(job && job.id){ fetch(base()+'/jobs/'+job.id,{method:'DELETE',headers:hdrs()}).catch(function(){}); setStat('Cancel ho raha hai...'); }
+  });
+
+  function finish(d){
+    var t=d.timings||{}, r=d.result||{};
+    var m=job.model; job=null; refreshGo(); $('fill').style.width='100%';
+    setStat('Ho gaya: '+fmtT(t.transcribe_seconds)+' mein.','ok');
+    $('resCard').classList.remove('hidden');
+    $('mSpeed').textContent = t.speed_x!=null ? t.speed_x+'x' : '-';
+    $('mTime').textContent = fmtT(t.transcribe_seconds);
+    $('mAudio').textContent = fmtT(t.audio_seconds);
+    $('mRam').textContent = t.peak_rss_mb ? t.peak_rss_mb+' MB' : '-';
+    var v=$('verdict');
+    if(t.speed_x>=1){ v.textContent='Real-time se tez - kaam ka hai.'; v.className='verdict ok'; }
+    else if(t.speed_x>=0.4){ v.textContent='Real-time se dheema, par chhote audio ke liye chal sakta hai.'; v.className='verdict'; }
+    else { v.textContent='Bahut dheema - Groq jaisa cloud API behtar rahega.'; v.className='verdict bad'; }
+    $('loadNote').textContent = t.model_load_seconds>0 ? 'Model load/download mein '+fmtT(t.model_load_seconds)+' lage (sirf pehli baar). Speed mein ye shamil nahi.' : '';
+    $('out').value = r.text||'';
+    var body=$('wBody'); body.textContent='';
+    var words=r.words||[]; $('wCount').textContent=words.length;
+    words.slice(0,800).forEach(function(w,i){
+      var tr=document.createElement('tr');
+      [i+1,w.w,w.start.toFixed(2),w.end.toFixed(2)].forEach(function(x){ var td=document.createElement('td'); td.textContent=x; tr.appendChild(td); });
+      body.appendChild(tr);
+    });
+    window.__words = words;
+    runs.unshift({model:m,audio:t.audio_seconds,time:t.transcribe_seconds,speed:t.speed_x,ram:t.peak_rss_mb});
+    var hb=$('hBody'); hb.textContent='';
+    runs.forEach(function(x){
+      var tr=document.createElement('tr');
+      [x.model,fmtT(x.audio),fmtT(x.time),(x.speed!=null?x.speed+'x':'-'),(x.ram?x.ram+' MB':'-')].forEach(function(c){ var td=document.createElement('td'); td.textContent=c; tr.appendChild(td); });
+      hb.appendChild(tr);
+    });
+    $('histCard').classList.remove('hidden');
+  }
+
+  function copy(text, btn){
+    var done=function(){ var o=btn.textContent; btn.textContent='Copy ho gaya'; setTimeout(function(){ btn.textContent=o; },1200); };
+    if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(done,function(){}); }
+    else { var ta=$('out'); ta.select(); try{ document.execCommand('copy'); done(); }catch(e){} }
+  }
+  $('copyTxt').addEventListener('click', function(){ copy($('out').value, this); });
+  $('copyJson').addEventListener('click', function(){ copy(JSON.stringify(window.__words||[]), this); });
+})();
+</script>
+</body>
+</html>
